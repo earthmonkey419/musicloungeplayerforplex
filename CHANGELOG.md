@@ -6,6 +6,11 @@ this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.8.1] - 2026-11-27
+
+### Fixed
+- Track, album and artist radio no longer cluster tracks by the same artist. With MusicMind connected, these stations now draw from a wider band of similar tracks with at most one track per artist per batch, and the opening queue is spread so neighbouring tracks differ by artist and album where possible. No migration needed
+
 ## [2.8.0] - 2026-11-20
 
 ### Added

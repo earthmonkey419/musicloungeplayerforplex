@@ -496,7 +496,7 @@ def _radio_start_seeded(kind, ref):
         label = item.title
 
     if mm:
-        ctx = {"mode": "sim"}
+        ctx = {"mode": "sim", "diverse": True}
     elif _radio_sonic_available():
         ctx = {"mode": "sonic"}
     else:
@@ -507,7 +507,7 @@ def _radio_start_seeded(kind, ref):
     if not batch:
         return _radio_error("Couldn't find similar tracks for that one.")
     return jsonify({
-        "tracks": first + batch,
+        "tracks": _radio_spread(first + batch),
         "seeds": [str(s) for s in seeds],
         "label": f"Radio: {label}",
         "ctx": ctx,
