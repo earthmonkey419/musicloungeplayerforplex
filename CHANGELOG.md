@@ -6,6 +6,8 @@ this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-03
+
 ### Added
 - Artist pages show the artist's photo, album count, genres, country and a collapsible **About this artist** bio when Plex has them
 - Artist share pages show the same artist information, and the track list is split into album sections, each headed by its cover, title, year and track count
