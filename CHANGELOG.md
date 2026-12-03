@@ -6,6 +6,12 @@ this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- After a reload or restart, pressing play carries on from where you were in the track (remembered per browser). No migration needed
+
+### Fixed
+- When the system pauses or resumes audio (a call, Siri, another app), the play buttons and lock screen now follow
+
 ## [2.9.0] - 2026-12-03
 
 ### Added

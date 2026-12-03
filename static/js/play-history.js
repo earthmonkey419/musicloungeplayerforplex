@@ -19,11 +19,12 @@
   let loggedForCurrentTrack = false;
   let lastTrackKey = null;
 
-  MLPlayer.onChange(({ track }) => {
+  MLPlayer.onChange(({ track, isRehydration }) => {
     const key = track ? track.rating_key : null;
     if (key !== lastTrackKey) {
       lastTrackKey = key;
-      loggedForCurrentTrack = false;
+      // Resuming past the threshold means this play was logged before the reload.
+      loggedForCurrentTrack = !!isRehydration && MLPlayer.getPendingResume() >= THRESHOLD_SECONDS;
     }
   });
 
