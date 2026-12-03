@@ -95,7 +95,16 @@ def view_share(share_token):
 
     # Album header for single-album shares; None for playlists/mixed
     # content (those get a per-row album line instead). Never raises.
-    album_info = plex_client.get_share_album_info(share["content_type"], share["content_ref"], tracks) if tracks else None
+    # Artist shares get an artist header and one section per album instead,
+    # even when every track happens to come from a single album.
+    is_artist = share["content_type"] == "artist"
+    album_info = artist_info = None
+    album_sections = []
+    if tracks and is_artist:
+        artist_info = plex_client.get_artist_info(share["content_ref"])
+        album_sections = plex_client.group_tracks_by_album(tracks)
+    elif tracks:
+        album_info = plex_client.get_share_album_info(share["content_type"], share["content_ref"], tracks)
 
     media_access.remember_share(share_token, share["content_ref"], tracks)
     _remember_titles(share_token, tracks)
@@ -118,6 +127,9 @@ def view_share(share_token):
         content_title=title,
         content_artist=artist,
         album_info=album_info,
+        artist_info=artist_info,
+        album_sections=album_sections,
+        runtime_sec=sum(t.get("duration_sec") or 0 for t in tracks),
         server_now=datetime.utcnow().isoformat(),
         grace_seconds=db.share_grace_seconds(),
         needs_audio_bar=True,

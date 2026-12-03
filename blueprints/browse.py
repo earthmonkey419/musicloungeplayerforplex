@@ -152,6 +152,7 @@ def artist_detail(rating_key):
     return render_template(
         "browse_artist_detail.html",
         artist_title=artist_title,
+        artist_info=plex_client.get_artist_info(rating_key),
         albums=albums,
         rating_key=rating_key,
         playlists_for_modal=native_playlists,
