@@ -4,7 +4,24 @@
 {% block topbar %}{% include "partials/_player_nav.html" %}{% endblock %}
 {% block content %}
 <a href="javascript:history.back()" class="link-manage">← Back</a>
-<h1 style="font-size:32px; margin:var(--pl-space-sm) 0 var(--pl-space-md);">{{ artist_title }}</h1>
+<div class="album-header artist-header">
+  <img class="album-header-art" src="/art/{{ rating_key }}?w=300" alt="Photo of {{ artist_title }}" decoding="async" onerror="this.style.display='none'">
+  <div class="album-header-info">
+    <h1 style="font-size:32px; line-height:40px; margin:0;">{{ artist_title }}</h1>
+    {% if albums %}<p class="pl-small album-header-meta">{{ albums|length }} {{ "album" if albums|length == 1 else "albums" }}</p>{% endif %}
+    {% if artist_info %}
+    {% if artist_info.genres or artist_info.countries %}
+    <p class="pl-small album-header-meta">{{ (artist_info.genres + artist_info.countries)|join(" · ") }}</p>
+    {% endif %}
+    {% if artist_info.summary %}
+    <details class="album-header-about">
+      <summary class="pl-small">About this artist</summary>
+      <p class="pl-small">{{ artist_info.summary }}</p>
+    </details>
+    {% endif %}
+    {% endif %}
+  </div>
+</div>
 
 {% if albums %}
 <style>

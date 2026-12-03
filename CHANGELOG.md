@@ -6,6 +6,14 @@ this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Artist pages show the artist's photo, album count, genres, country and a collapsible **About this artist** bio when Plex has them
+- Artist share pages show the same artist information, and the track list is split into album sections, each headed by its cover, title, year and track count
+- Share pages show an **Up next** line under Now playing
+
+### Fixed
+- The shuffle button on share pages now visibly turns on, and starts a shuffled play if nothing is playing yet. No migration needed
+
 ## [2.8.1] - 2026-11-27
 
 ### Fixed

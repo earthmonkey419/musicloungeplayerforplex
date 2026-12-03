@@ -16,6 +16,7 @@
  *   MLPlayer.getCurrent()          -> {track, index, queueLength} | null
  *   MLPlayer.setShuffle(bool)
  *   MLPlayer.isShuffleOn()
+ *   MLPlayer.getUpNext()           -> track that auto-plays next, or null
  *   MLPlayer.onChange(callback)    -> callback({track, index, isPaused})
  *                                     fires on every play/pause/track
  *                                     change, for pages with their own
@@ -92,9 +93,11 @@ window.MLPlayer = (function () {
     if (rep === "one") return queueIndex;
     if (shuffleOn) {
       if (shuffleOrder.length) return shuffleOrder[0];
-      // End of a shuffle pass: with repeat-all, build the next pass now so
-      // the preload has a real target and the loop point stays gapless.
-      if (rep === "all" && queue.length > 1) {
+      // End of a shuffle pass: with repeat-all (or on pages with the bar
+      // hidden, where shuffle always loops), build the next pass now so the
+      // preload and "up next" have a real target.
+      const loops = rep === "all" || nowPlayingBar.classList.contains("now-playing-bar-page-hidden");
+      if (loops && queue.length > 1) {
         rebuildShuffleOrder();
         return shuffleOrder.length ? shuffleOrder[0] : -1;
       }
@@ -131,6 +134,13 @@ window.MLPlayer = (function () {
       refresh: () => {},
     };
   })();
+
+  function getUpNext() {
+    // The track that will auto-play after this one, or null if none will.
+    if (stopAfterCurrent || queueIndex === -1) return null;
+    const i = peekNextIndex();
+    return i !== -1 && queue[i] ? queue[i] : upNext;
+  }
 
   function setStopAfterCurrent(on) {
     stopAfterCurrent = !!on;
@@ -675,7 +685,7 @@ window.MLPlayer = (function () {
 
   return {
     playTrack, playQueue, enqueue, playNext, pause, resume, isPaused, seekTo,
-    getCurrent, getQueue, getDisplayOrder, rehydrate, setShuffle, isShuffleOn: () => shuffleOn,
+    getCurrent, getQueue, getUpNext, getDisplayOrder, rehydrate, setShuffle, isShuffleOn: () => shuffleOn,
     getRepeat: () => repeatMode, setRepeat, cycleRepeat,
     jumpTo, removeFromQueue, reorderQueue, clearQueue,
     onChange, onEnded, onTimeUpdate, attemptAutoplay, setUpNext, setStopAfterCurrent,

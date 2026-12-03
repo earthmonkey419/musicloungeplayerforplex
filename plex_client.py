@@ -366,6 +366,55 @@ def get_album_page_info(rating_key, tracks):
         return None
 
 
+_artist_info_cache = {}  # {artist_key: (timestamp, info-dict)}
+
+
+def get_artist_info(rating_key):
+    """Display details for one artist (genres, country, bio), for the
+    artist page and artist share pages, or None. Only fields Plex actually
+    has are filled; the templates skip the rest. Never raises: artist info
+    is decoration, so any Plex hiccup just means the page shows the name."""
+    try:
+        key = int(rating_key)
+        now = _time.time()
+        hit = _artist_info_cache.get(key)
+        if hit and now - hit[0] < _ALBUM_INFO_TTL:
+            return hit[1]
+        artist = get_plex().fetchItem(key)
+        info = {
+            "rating_key": artist.ratingKey,
+            "title": artist.title,
+            "genres": [g.tag for g in (getattr(artist, "genres", None) or [])][:4],
+            "countries": [c.tag for c in (getattr(artist, "countries", None) or [])][:2],
+            "summary": (getattr(artist, "summary", None) or "").strip(),
+        }
+        _artist_info_cache[key] = (now, info)
+        return info
+    except Exception:
+        return None
+
+
+def group_tracks_by_album(tracks):
+    """Splits an artist share's track list into album sections, keeping
+    play order. Each track keeps its position in the full list as
+    "index", which the page uses to start playback."""
+    sections = []
+    for i, t in enumerate(tracks):
+        key = t.get("album_key") or t.get("album") or ""
+        if not sections or sections[-1]["key"] != key:
+            sections.append({
+                "key": key,
+                "title": t.get("album") or "Unknown Album",
+                "year": t.get("album_year"),
+                # Art is requested by track key: it resolves to the album
+                # cover, and share visitors are already allowed to see it.
+                "art_ref": t["rating_key"],
+                "tracks": [],
+            })
+        sections[-1]["tracks"].append(dict(t, index=i))
+    return sections
+
+
 def track_art_path(rating_key):
     """Returns the Plex thumb `key` path (no token) for an item's cover
     art. For tracks: prefers the album's cover via parentThumb over
