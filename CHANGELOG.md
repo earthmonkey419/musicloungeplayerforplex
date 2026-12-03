@@ -6,6 +6,14 @@ this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-12-03
+
+### Added
+- After a reload or restart, pressing play carries on from where you were in the track (remembered per browser). No migration needed
+
+### Fixed
+- When the system reports that it has paused or resumed audio, the play buttons and lock screen now follow. On iPhone, Siri may only silence the music while the track keeps running, which the page can't detect
+
 ## [2.9.0] - 2026-12-03
 
 ### Added

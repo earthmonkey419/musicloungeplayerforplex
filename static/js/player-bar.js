@@ -17,6 +17,9 @@
  *   MLPlayer.setShuffle(bool)
  *   MLPlayer.isShuffleOn()
  *   MLPlayer.getUpNext()           -> track that auto-plays next, or null
+ *   MLPlayer.rehydrate(data, startAt)  restore a saved queue, paused;
+ *                                     startAt (seconds) applies on play
+ *   MLPlayer.getPendingResume()    -> that position while still unapplied
  *   MLPlayer.onChange(callback)    -> callback({track, index, isPaused})
  *                                     fires on every play/pause/track
  *                                     change, for pages with their own
@@ -68,6 +71,8 @@ window.MLPlayer = (function () {
   function repeatEffective() {
     return repeatMode !== "off" && !nowPlayingBar.classList.contains("now-playing-bar-page-hidden");
   }
+  let resumeAt = null;        // seconds to jump to once a restored track is playing
+  let notifiedPaused = true;  // paused state last sent to onChange listeners
   let changeListeners = [];
   let endedListeners = [];
   let timeUpdateListeners = [];
@@ -157,6 +162,7 @@ window.MLPlayer = (function () {
 
   function notifyChange(isRehydration) {
     const current = getCurrent();
+    notifiedPaused = audioEl.paused;
     changeListeners.forEach(cb => {
       try { cb({ track: current ? current.track : null, index: queueIndex, isPaused: audioEl.paused, isRehydration: !!isRehydration }); }
       catch (e) { console.error("MLPlayer onChange listener error:", e); }
@@ -249,6 +255,7 @@ window.MLPlayer = (function () {
     }
 
     queueIndex = index;
+    resumeAt = null;
     const track = queue[queueIndex];
     gapless.start(track.rating_key);
     renderNowPlaying(track);
@@ -358,6 +365,7 @@ window.MLPlayer = (function () {
     // card for a track that's no longer actually loaded.
     queue = [];
     queueIndex = -1;
+    resumeAt = null;
     shuffleOrder = [];
     shuffleHistory = [];
     audioEl.pause();
@@ -453,6 +461,7 @@ window.MLPlayer = (function () {
     const PREV_RESTART_AFTER_S = 3;
     const nothingEarlier = shuffleOn ? shuffleHistory.length === 0 : queueIndex <= 0;
     if (queueIndex !== -1 && (audioEl.currentTime > PREV_RESTART_AFTER_S || nothingEarlier)) {
+      resumeAt = null;
       audioEl.currentTime = 0;
       return;
     }
@@ -504,7 +513,7 @@ window.MLPlayer = (function () {
     return queue.slice();
   }
 
-  function rehydrate(data) {
+  function rehydrate(data, startAt) {
     // Restores a previously-saved queue (see static/js/player-queue-sync.js)
     // without auto-playing -- avoids autoplay-blocked issues entirely,
     // and avoids surprising audio starting the moment a page loads.
@@ -523,6 +532,7 @@ window.MLPlayer = (function () {
     const idx = data.current_index;
     queueIndex = (typeof idx === "number" && idx >= 0 && idx < queue.length) ? idx : 0;
     const track = queue[queueIndex];
+    resumeAt = startAt > 0 ? startAt : null;
     audioEl.src = `/stream/${track.rating_key}`;
     renderNowPlaying(track, false);
     updateNavButtons();
@@ -615,7 +625,35 @@ window.MLPlayer = (function () {
     });
   });
 
+  // The system can pause or resume audio on its own (a call, Siri, another
+  // app, headphones unplugged). Make the buttons, lock screen and listeners
+  // follow what the audio element is really doing. Deferred one tick so that
+  // track changes, which pause and play in passing, have settled.
+  function syncWithAudio() {
+    setTimeout(() => {
+      if (queueIndex === -1 || audioEl.ended) return;   // end of track belongs to "ended"
+      npPlayPause.classList.toggle("is-playing", !audioEl.paused);
+      updateMediaSessionPlaybackState();
+      if (audioEl.paused !== notifiedPaused) notifyChange();
+    }, 0);
+  }
+  gapless.on("pause", syncWithAudio);
+  gapless.on("playing", syncWithAudio);
+
+  function applyResume() {
+    // Only once audio is really advancing. Seeking while the track's details
+    // are still loading can freeze the progress bar and block further seeks
+    // on iOS (WebKit bug 261512).
+    if (resumeAt === null || audioEl.paused || !(audioEl.currentTime > 0)) return;
+    const duration = audioEl.duration;
+    if (!duration || !isFinite(duration)) return;
+    const target = resumeAt;
+    resumeAt = null;
+    if (target < duration - 10) audioEl.currentTime = target;   // nearly over: just start again
+  }
+
   gapless.on("timeupdate", () => {
+    applyResume();
     const current = getCurrent();
     if ("mediaSession" in navigator && "setPositionState" in navigator.mediaSession) {
       const duration = audioEl.duration;
@@ -646,6 +684,7 @@ window.MLPlayer = (function () {
 
   function seekTo(seconds) {
     if (!audioEl.duration || isNaN(audioEl.duration)) return;
+    resumeAt = null;   // the listener's own choice wins
     audioEl.currentTime = Math.max(0, Math.min(seconds, audioEl.duration));
   }
 
@@ -664,6 +703,7 @@ window.MLPlayer = (function () {
     }
     queue = [track];
     queueIndex = 0;
+    resumeAt = null;
     pendingBlocked = onBlocked || null;
     gapless.start(track.rating_key);   // hands off gaplessly when this is the preloaded up-next track
     renderNowPlaying(track);
@@ -685,7 +725,7 @@ window.MLPlayer = (function () {
 
   return {
     playTrack, playQueue, enqueue, playNext, pause, resume, isPaused, seekTo,
-    getCurrent, getQueue, getUpNext, getDisplayOrder, rehydrate, setShuffle, isShuffleOn: () => shuffleOn,
+    getCurrent, getQueue, getUpNext, getDisplayOrder, rehydrate, getPendingResume: () => resumeAt, setShuffle, isShuffleOn: () => shuffleOn,
     getRepeat: () => repeatMode, setRepeat, cycleRepeat,
     jumpTo, removeFromQueue, reorderQueue, clearQueue,
     onChange, onEnded, onTimeUpdate, attemptAutoplay, setUpNext, setStopAfterCurrent,
