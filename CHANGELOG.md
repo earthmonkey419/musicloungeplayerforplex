@@ -6,6 +6,9 @@ this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- The Now Playing **⋯** menu has an **Add to Playlist** option for the current track, on every page. No migration needed
+
 ## [2.10.0] - 2026-12-03
 
 ### Added
