@@ -57,7 +57,16 @@ def create_app():
 
     @app.context_processor
     def inject_globals():
-        return {"current_year": datetime.utcnow().year}
+        # lastfm_active as a default for every page, so the scrobbler
+        # and the Now Playing love heart load whichever player page is
+        # opened first (Playlists and Settings didn't pass it before).
+        # A route that passes lastfm_active itself still wins.
+        import lastfm_client
+        try:
+            lastfm_active = lastfm_client.is_configured() and lastfm_client.is_authorized()
+        except Exception:
+            lastfm_active = False
+        return {"current_year": datetime.utcnow().year, "lastfm_active": lastfm_active}
 
     from blueprints.player import bp as player_bp
     from blueprints.playlists import bp as playlists_bp

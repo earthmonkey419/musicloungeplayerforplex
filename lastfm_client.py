@@ -127,3 +127,32 @@ def scrobble(artist, title, timestamp=None):
         "timestamp": timestamp or int(time.time()),
         "sk": db.get_config_value(_SESSION_KEY_CONFIG_KEY),
     }, http_method="POST", signed=True)
+
+
+def set_loved(artist, title, loved=True):
+    """track.love / track.unlove for the connected account. Same
+    logging contract as update_now_playing() above."""
+    if not (is_configured() and is_authorized()):
+        return
+    _call("track.love" if loved else "track.unlove", {
+        "artist": artist,
+        "track": title,
+        "sk": db.get_config_value(_SESSION_KEY_CONFIG_KEY),
+    }, http_method="POST", signed=True)
+
+
+def is_loved(artist, title):
+    """True/False from track.getInfo's userloved for the connected
+    account, or None when Last.fm isn't connected. Raises if Last.fm
+    doesn't know the track (error 6) or the call fails."""
+    if not (is_configured() and is_authorized()):
+        return None
+    username = get_connected_username()
+    if not username:
+        return None
+    data = _call("track.getInfo", {
+        "artist": artist,
+        "track": title,
+        "username": username,
+    }, http_method="GET", signed=False)
+    return str((data.get("track") or {}).get("userloved", "0")) == "1"

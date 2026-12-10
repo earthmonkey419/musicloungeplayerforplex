@@ -967,6 +967,11 @@
   color: var(--pl-text);
 }
 
+/* Last.fm love heart: outline when not loved, filled mint when loved */
+.np-love.is-loved, .npx-love.is-loved { color: var(--pl-mint) !important; }
+.np-love.is-loved svg, .npx-love.is-loved svg { fill: currentColor; }
+.npx-btn-nav:disabled { color: rgba(255,248,233,0.35); cursor: not-allowed; }
+
 /* Repeat button: mint when on (shares .np-shuffle-on), small "1" badge for repeat-one */
 #np-repeat, #npx-repeat { position: relative; }
 .np-repeat-one::after {
@@ -1005,6 +1010,11 @@
   .np-btn-play { width: 32px; height: 32px; }
   .np-btn-play .np-icon { width: 16px; height: 16px; }
   .np-volume-wrap { display: none; }
+  /* The love heart lives in the expanded view only on phones; the
+     compact bar has no room for an eighth control. The tighter gap
+     keeps the expanded row (now eight controls) on a 375px screen. */
+  .np-love { display: none; }
+  .npx-controls { gap: 12px; }
 
   /* Track rows: up to 4 action buttons (play/enqueue/add/room-share)
      plus 44px art left almost no room for the title on a narrow

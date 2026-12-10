@@ -6,6 +6,14 @@ this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.12.0] - 2026-12-10
+
+### Added
+- A **♡** button marks the playing track as loved on Last.fm, and a second tap unloves it. It's in the expanded Now Playing view, and in the player bar on wider screens (phones show it in the expanded view only). The heart starts filled for tracks you've already loved on Last.fm. It only appears when a Last.fm account is connected, and never on Room Mode or share pages. No migration needed
+
+### Fixed
+- Last.fm scrobbling now also starts when the first page you open is Playlists or Settings, not only Player, Browse or Help
+
 ## [2.11.0] - 2026-12-05
 
 ### Added

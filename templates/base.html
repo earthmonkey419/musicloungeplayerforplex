@@ -43,7 +43,8 @@
   <script src="{{ url_for('static', filename='js/now-playing-expanded.js') }}"></script>
   <script src="{{ url_for('static', filename='js/room-share-menu.js') }}"></script>
   <script src="{{ url_for('static', filename='js/radio.js') }}"></script>
-  {% if lastfm_active %}<script src="{{ url_for('static', filename='js/lastfm-scrobble.js') }}"></script>{% endif %}
+  {% if lastfm_active %}<script src="{{ url_for('static', filename='js/lastfm-scrobble.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/lastfm-love.js') }}"></script>{% endif %}
   {% endif %}
 
   <div class="wrap{% if needs_audio_bar or player_family %} wrap-has-player-bar{% endif %}">

@@ -73,6 +73,40 @@ def api_lastfm_scrobble():
         return jsonify({"ok": False, "error": str(e)}), 200
 
 
+@bp.route("/api/player/lastfm/love", methods=["POST"])
+@admin_required
+def api_lastfm_love():
+    body = request.get_json(silent=True) or {}
+    artist = body.get("artist")
+    title = body.get("title")
+    loved = bool(body.get("loved", True))
+    if not artist or not title:
+        return jsonify({"ok": False}), 200
+    try:
+        lastfm_client.set_loved(artist, title, loved)
+        return jsonify({"ok": True, "loved": loved})
+    except Exception as e:
+        current_app.logger.exception("Last.fm %s failed for artist=%r title=%r",
+                                     "love" if loved else "unlove", artist, title)
+        return jsonify({"ok": False, "error": str(e)}), 200
+
+
+@bp.route("/api/player/lastfm/loved", methods=["GET"])
+@admin_required
+def api_lastfm_loved():
+    artist = request.args.get("artist", "").strip()
+    title = request.args.get("title", "").strip()
+    if not artist or not title:
+        return jsonify({"loved": None}), 200
+    try:
+        return jsonify({"loved": lastfm_client.is_loved(artist, title)})
+    except Exception:
+        # Usually "Track not found" for something Last.fm has never
+        # seen; the heart just starts out empty.
+        current_app.logger.info("Last.fm loved lookup failed for artist=%r title=%r", artist, title)
+        return jsonify({"loved": None}), 200
+
+
 @bp.route("/api/player/log-play", methods=["POST"])
 @admin_required
 def api_log_play():
